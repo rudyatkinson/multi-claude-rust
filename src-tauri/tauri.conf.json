@@ -42,7 +42,6 @@
       "icons/icon.ico"
     ],
     "resources": {
-      "resources/explorer/": "explorer/",
       "icons/icon.ico": "icon.ico",
       "icons/tray.png": "tray.png",
       "icons/tray@2x.png": "tray@2x.png"

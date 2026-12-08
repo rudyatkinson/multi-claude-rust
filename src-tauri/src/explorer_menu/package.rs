@@ -111,8 +111,9 @@ pub fn removal_error(e: &PowerShellError) -> String {
 }
 
 /// Where `AppxManifest.xml` and the DLL are. A packaged build has them in the resource folder,
-/// which Tauri puts next to the executable on Windows (`tauri.conf.json` maps
-/// `resources/explorer/` to `explorer/`); a development run reads them from the source tree.
+/// which Tauri puts next to the executable on Windows (`tauri.windows.conf.json` maps
+/// `resources/explorer/` to `explorer/`, so the macOS bundle does not carry the Windows DLL); a
+/// development run reads them from the source tree.
 pub fn package_dir(dev: bool, resource_dir: Option<&Path>) -> Option<PathBuf> {
     if dev {
         return Some(Path::new(env!("CARGO_MANIFEST_DIR")).join("resources").join("explorer"));
