@@ -3,6 +3,11 @@
 All notable changes to Multi Claude. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 This file is shown inside the app under **What's new**.
 
+## [0.6.5] - 2026-12-08
+
+### Changed
+- macOS: the app no longer carries the files of the Windows File Explorer menu, which only Windows uses. The DLL among them was the one Intel (x86-64) file in the app. macOS says of 0.6.4 that it "includes a component that will not open in macOS 28"; if the notice still comes with this version, the Intel component is outside the app: a `claude`, Node or shell that is installed in its Intel build.
+
 ## [0.6.4] - 2026-11-18
 
 ### Changed
