@@ -3,6 +3,11 @@
 All notable changes to Multi Claude. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 This file is shown inside the app under **What's new**.
 
+## [0.6.6] - 2027-01-01
+
+### Fixed
+- A session of a new token account (**Add account → OAuth token**) stopped at Claude Code's "Select login method" although its token was set. Claude Code's first-run setup asks for a login without looking at the token; the app now marks that setup as done in the account's own `.claude.json` before a session starts. This covers token accounts you already have as well. Accounts with a browser login keep the setup, since it is where they log in.
+
 ## [0.6.5] - 2026-12-08
 
 ### Changed
