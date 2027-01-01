@@ -35,6 +35,10 @@ fn plan_session_for(state: &AppState, request: &SessionRequest, id: Option<&str>
             profile.name
         )));
     }
+    // the session still starts without it; it then asks for a login
+    if let Err(e) = state.profiles.skip_first_run_setup(&profile) {
+        log::warn!("first-run setup of {}: {e}", profile.id);
+    }
     let env = state.profiles.env_for(&profile);
     let prepare = |session_id: &str, hooks| prepare_settings(state, &profile, session_id, Path::new(&request.cwd), hooks);
     match id {

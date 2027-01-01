@@ -187,6 +187,41 @@ fn the_environment_carries_the_token_of_a_token_account_only() {
     assert!(!f.service.env_for(&legacy).contains_key("CLAUDE_CODE_OAUTH_TOKEN"));
 }
 
+#[test]
+fn marks_the_first_run_setup_as_done_for_token_accounts_only() {
+    let f = Fixture::new();
+    let (ci, _) = f.service.create(&token_input("CI", Some(TOKEN))).unwrap();
+    let (home, _) = f.service.create(&input("Home")).unwrap();
+    let file = |p: &Profile| Path::new(p.config_dir.as_deref().unwrap()).join(".claude.json");
+    let read = |p: &Profile| serde_json::from_str::<Value>(&fs::read_to_string(file(p)).unwrap()).unwrap();
+
+    // no file yet
+    f.service.skip_first_run_setup(&ci).unwrap();
+    assert_eq!(read(&ci), json!({ "hasCompletedOnboarding": true }));
+
+    // a file claude wrote before the mark was there keeps the rest
+    fs::write(file(&ci), r#"{"userID":"u","projects":{"C:/x":{"hasTrustDialogAccepted":true}}}"#).unwrap();
+    f.service.skip_first_run_setup(&ci).unwrap();
+    assert_eq!(read(&ci), json!({ "userID": "u", "projects": { "C:/x": { "hasTrustDialogAccepted": true } }, "hasCompletedOnboarding": true }));
+
+    // marked already: not written again
+    let marked = r#"{"hasCompletedOnboarding":true,"a":1}"#;
+    fs::write(file(&ci), marked).unwrap();
+    f.service.skip_first_run_setup(&ci).unwrap();
+    assert_eq!(fs::read_to_string(file(&ci)).unwrap(), marked);
+
+    // damaged: reported and left alone
+    fs::write(file(&ci), "{\"userID\":").unwrap();
+    assert!(f.service.skip_first_run_setup(&ci).is_err());
+    assert_eq!(fs::read_to_string(file(&ci)).unwrap(), "{\"userID\":");
+
+    // a login account logs in through that setup, and Main is the user's own
+    f.service.skip_first_run_setup(&home).unwrap();
+    assert!(!file(&home).exists());
+    f.service.skip_first_run_setup(&f.service.get(MAIN_ID).unwrap()).unwrap();
+    assert!(!f.tmp.path().join("home").join(".claude.json").exists());
+}
+
 // ---------- creating ----------
 
 #[test]

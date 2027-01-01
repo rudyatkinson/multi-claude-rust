@@ -15,6 +15,7 @@
 
 use std::collections::BTreeMap;
 use std::fs;
+use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError, RwLock};
 
@@ -26,9 +27,10 @@ use mc_core::types::{
     AccountInfo, AppConfig, AuthKind, CreateProfileInput, Profile, ProfilePatch, ProfileView, ShareConfig, SyncResult,
     PROFILE_COLORS,
 };
+use serde_json::{Map, Value};
 use tauri::AppHandle;
 
-use crate::config_store::{now_ms, ConfigStore};
+use crate::config_store::{now_ms, write_json_atomic, ConfigStore};
 use crate::events;
 use crate::launchers::write_launchers;
 use crate::mcp_servers::BoxFuture;
@@ -227,6 +229,30 @@ impl ProfileService {
     /// True for a token account whose token is not there to use.
     pub fn token_missing(&self, id: &str) -> bool {
         self.get(id).is_some_and(|p| p.auth == Some(AuthKind::Token)) && self.token_for(id).is_none()
+    }
+
+    /// Marks Claude Code's first-run setup as done in the `.claude.json` of a token account. That
+    /// setup asks for a login even when `CLAUDE_CODE_OAUTH_TOKEN` is set, so without the mark a
+    /// session of a new token account stops at "Select login method". Called before every session,
+    /// which covers accounts made by earlier versions too; it writes only when the mark is missing.
+    /// Login accounts keep the setup: it is where they log in. A file that is there but is not a
+    /// JSON object is left as it is.
+    pub fn skip_first_run_setup(&self, profile: &Profile) -> AppResult<()> {
+        const MARK: &str = "hasCompletedOnboarding";
+        let (Some(AuthKind::Token), Some(dir)) = (profile.auth, profile.config_dir.as_deref()) else {
+            return Ok(());
+        };
+        let file = self.paths.claude_json_of(Some(dir));
+        let mut json = match fs::read_to_string(&file) {
+            Ok(text) => serde_json::from_str::<Map<String, Value>>(&text)?,
+            Err(e) if e.kind() == ErrorKind::NotFound => Map::new(),
+            Err(e) => return Err(e.into()),
+        };
+        if json.get(MARK) == Some(&Value::Bool(true)) {
+            return Ok(());
+        }
+        json.insert(MARK.to_owned(), Value::Bool(true));
+        write_json_atomic(&file, &json)
     }
 
     /// `envFor`: the environment for an account's processes (`buildProfileEnv` over this
